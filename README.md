@@ -1,5 +1,7 @@
 # AE2 Auto Pattern Upload
 
+## 此fork为适配GTNH2.9.0原生AE流体版本，同时添加对样板输入总成的支持
+
 *English · 中文双语简述*
 
 AE2 Auto Pattern Upload is a lightweight addon for Applied Energistics 2 that adds a one-click upload button to the Pattern Terminal, sending encoded patterns straight to connected pattern providers.  
