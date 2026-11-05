@@ -1,0 +1,205 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  appeng.api.networking.IGrid
+ *  appeng.api.networking.IGridHost
+ *  appeng.api.networking.IGridNode
+ *  appeng.api.networking.IMachineSet
+ *  appeng.api.networking.crafting.ICraftingProvider
+ *  appeng.api.networking.security.IActionHost
+ *  appeng.api.util.IInterfaceViewable
+ *  appeng.container.implementations.ContainerPatternTerm
+ *  appeng.container.implementations.ContainerPatternTermEx
+ *  appeng.parts.AEBasePart
+ *  cpw.mods.fml.common.network.simpleimpl.IMessage
+ *  cpw.mods.fml.common.network.simpleimpl.IMessageHandler
+ *  cpw.mods.fml.common.network.simpleimpl.MessageContext
+ *  io.netty.buffer.ByteBuf
+ *  net.minecraft.entity.player.EntityPlayerMP
+ *  net.minecraft.inventory.Container
+ *  net.minecraft.inventory.IInventory
+ *  net.minecraft.item.ItemStack
+ *  net.minecraft.tileentity.TileEntity
+ */
+package com.gali.ae2_auto_pattern_upload.network;
+
+import appeng.api.networking.IGrid;
+import appeng.api.networking.IGridHost;
+import appeng.api.networking.IGridNode;
+import appeng.api.networking.IMachineSet;
+import appeng.api.networking.crafting.ICraftingProvider;
+import appeng.api.networking.security.IActionHost;
+import appeng.api.util.IInterfaceViewable;
+import appeng.container.implementations.ContainerPatternTerm;
+import appeng.container.implementations.ContainerPatternTermEx;
+import appeng.parts.AEBasePart;
+import com.gali.ae2_auto_pattern_upload.network.CraftingProviderResolver;
+import com.gali.ae2_auto_pattern_upload.network.ModNetwork;
+import com.gali.ae2_auto_pattern_upload.network.ProvidersListS2CPacket;
+import cpw.mods.fml.common.network.simpleimpl.IMessage;
+import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
+import cpw.mods.fml.common.network.simpleimpl.MessageContext;
+import io.netty.buffer.ByteBuf;
+import java.util.ArrayList;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+
+public class RequestProvidersListPacket
+implements IMessage {
+    public void fromBytes(ByteBuf buf) {
+    }
+
+    public void toBytes(ByteBuf buf) {
+    }
+
+    public static class Handler
+    implements IMessageHandler<RequestProvidersListPacket, IMessage> {
+        public IMessage onMessage(RequestProvidersListPacket message, MessageContext ctx) {
+            EntityPlayerMP player = ctx.getServerHandler().playerEntity;
+            if (player == null) {
+                return null;
+            }
+            Container container = player.openContainer;
+            if (!(container instanceof ContainerPatternTerm) && !(container instanceof ContainerPatternTermEx)) {
+                return null;
+            }
+            try {
+                IActionHost terminal = this.resolveTerminal(container);
+                if (terminal == null) {
+                    return null;
+                }
+                IGridNode node = terminal.getActionableNode();
+                if (node == null) {
+                    return null;
+                }
+                IGrid grid = node.getGrid();
+                if (grid == null) {
+                    return null;
+                }
+                ArrayList<Long> ids = new ArrayList<Long>();
+                ArrayList<String> names = new ArrayList<String>();
+                ArrayList<Integer> emptySlots = new ArrayList<Integer>();
+                for (Class hostClass : grid.getMachinesClasses()) {
+                    IMachineSet machines = grid.getMachines(hostClass);
+                    if (machines == null) continue;
+                    for (IGridNode machineNode : machines) {
+                        ICraftingProvider provider;
+                        IGridHost machine;
+                        if (machineNode == null || (machine = machineNode.getMachine()) == null || (provider = CraftingProviderResolver.resolve(machine)) == null) continue;
+                        long id = System.identityHashCode(provider);
+                        Object displayObject = CraftingProviderResolver.resolveDisplayObject(machine, provider);
+                        String name = this.resolveProviderName(displayObject);
+                        ids.add(id);
+                        names.add(name);
+                        emptySlots.add(this.estimateEmptySlots(provider));
+                    }
+                }
+                ModNetwork.CHANNEL.sendTo((IMessage)new ProvidersListS2CPacket(ids, names, emptySlots), player);
+            }
+            catch (Throwable t) {
+                t.printStackTrace();
+            }
+            return null;
+        }
+
+        private IActionHost resolveTerminal(Container container) {
+            if (container instanceof ContainerPatternTerm) {
+                ContainerPatternTerm term = (ContainerPatternTerm)container;
+                return term.getPatternTerminal();
+            }
+            if (container instanceof ContainerPatternTermEx) {
+                ContainerPatternTermEx termEx = (ContainerPatternTermEx)container;
+                return termEx.getPatternTerminal();
+            }
+            return null;
+        }
+
+        private int estimateEmptySlots(ICraftingProvider provider) {
+            if (provider instanceof IInterfaceViewable) {
+                IInterfaceViewable host = (IInterfaceViewable)provider;
+                IInventory patterns = host.getPatterns();
+                if (patterns == null) {
+                    return 0;
+                }
+                int availableSlots = host.rows() * host.rowSize();
+                int limit = Math.min(availableSlots, patterns.getSizeInventory());
+                int empty = 0;
+                for (int i = 0; i < limit; ++i) {
+                    ItemStack slot = patterns.getStackInSlot(i);
+                    if (slot != null && slot.stackSize > 0) continue;
+                    ++empty;
+                }
+                return empty;
+            }
+            if (provider instanceof IInventory) {
+                IInventory inv = (IInventory)provider;
+                int empty = 0;
+                for (int i = 0; i < inv.getSizeInventory(); ++i) {
+                    ItemStack slot = inv.getStackInSlot(i);
+                    if (slot != null && slot.stackSize > 0) continue;
+                    ++empty;
+                }
+                return empty;
+            }
+            return 0;
+        }
+
+        private String resolveProviderName(Object machine) {
+            String name = "Crafting Provider";
+            String interfaceName = this.invokeStringMethod(machine, "getName");
+            if (interfaceName != null && !interfaceName.trim().isEmpty()) {
+                name = interfaceName;
+            }
+            if (machine instanceof TileEntity) {
+                TileEntity tile = (TileEntity)machine;
+                try {
+                    if (tile.getBlockType() != null) {
+                        name = tile.getBlockType().getLocalizedName();
+                    }
+                }
+                catch (Throwable throwable) {
+                    // empty catch block
+                }
+                if (machine instanceof IInventory) {
+                    IInventory inv = (IInventory)machine;
+                    try {
+                        if (inv.hasCustomInventoryName()) {
+                            name = inv.getInventoryName();
+                        }
+                    }
+                    catch (Throwable throwable) {
+                        // empty catch block
+                    }
+                }
+            }
+            if (machine instanceof AEBasePart) {
+                AEBasePart part = (AEBasePart)machine;
+                try {
+                    name = part.getCustomName();
+                }
+                catch (Throwable throwable) {
+                    // empty catch block
+                }
+            }
+            return name;
+        }
+
+        private String invokeStringMethod(Object target, String methodName) {
+            if (target == null) {
+                return null;
+            }
+            try {
+                Object value = target.getClass().getMethod(methodName, new Class[0]).invoke(target, new Object[0]);
+                return value instanceof String ? (String)value : null;
+            }
+            catch (Exception ignored) {
+                return null;
+            }
+        }
+    }
+}
+

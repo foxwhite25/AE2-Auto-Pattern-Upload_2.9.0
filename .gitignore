@@ -1,24 +1,28 @@
-# eclipse
-bin
-*.launch
-.settings
-.metadata
-.classpath
-.project
+# gradle
+.gradle/
+build/
+out/
 
-# idea
-out
+# idea / eclipse / vscode
+.idea/
+*.iml
 *.ipr
 *.iws
-*.iml
-.idea
+.settings/
+.classpath
+.project
+bin/
+.vscode/
 
-# gradle
-build
-.gradle
+# run directory (dev client/server)
+run/
+othermods/
+natives/
 
-# other
-eclipse
-run
-othermods
-/layout.json
+# logs
+*.log
+logs/
+
+# os
+.DS_Store
+Thumbs.db

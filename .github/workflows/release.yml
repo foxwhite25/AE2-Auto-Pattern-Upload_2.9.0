@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --console=plain
+
+      - name: Collect artifact
+        id: artifact
+        run: |
+          set -euo pipefail
+          version="$(grep -E '^mod_version[[:space:]]*=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')"
+          jar="build/libs/ae2_auto_pattern_upload-${version}.jar"
+          test -f "$jar"
+          mkdir -p dist
+          cp "$jar" "dist/ae2_auto_pattern_upload-${version}-gtnh2.9.0.jar"
+          ls -l dist
+          echo "jar=dist/ae2_auto_pattern_upload-${version}-gtnh2.9.0.jar" >> "$GITHUB_OUTPUT"
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.artifact.outputs.jar }}
+          name: ${{ github.ref_name }}
+          body: |
+            GTNH 2.9.0 (Minecraft 1.7.10) port of AE2 Auto Pattern Upload 1.1.3.
+
+            - One-click pattern upload from the AE2 Pattern Terminal to a provider on the same network.
+            - Provider picker with search, paging and free-slot display.
+            - Recipe name mappings stored in `config/ae2_auto_pattern_upload/recipe_names.json`.
+            - Supports GregTech ME Crafting Input Bus / Buffer (meta-tile providers) and AE2FC fluid patterns.
+            - `F` key copies the hovered item name into the AE2 search box.
+
+            Install: drop the jar into `mods/` of a GregTech: New Horizons 2.9.0 instance.
+
+            Original mod by GaLi (https://github.com/GaLicn/AE2-Auto-Pattern-Upload), MIT licensed.
+            See the README for build instructions and notes.
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true

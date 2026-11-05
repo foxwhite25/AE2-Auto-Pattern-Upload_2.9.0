@@ -1,43 +1,103 @@
-# AE2 Auto Pattern Upload
+# AE2 Auto Pattern Upload — GTNH 2.9.0 port
 
 ## 此fork为适配GTNH2.9.0原生AE流体版本，同时添加对样板输入总成的支持
 
-*English · 中文双语简述*
+**Unofficial 1.7.10 build of [GaLicn/AE2-Auto-Pattern-Upload](https://github.com/GaLicn/AE2-Auto-Pattern-Upload) 1.1.3, adapted to GregTech: New Horizons 2.9.0.**
 
-AE2 Auto Pattern Upload is a lightweight addon for Applied Energistics 2 that adds a one-click upload button to the Pattern Terminal, sending encoded patterns straight to connected pattern providers.  
-AE2 Auto Pattern Upload 是一个 Applied Energistics 2 的轻量级附属模组，在样板终端中添加一个一键上传按钮，可把编码完成的样板直接送到已连接的样板供应器。
+AE2 Auto Pattern Upload adds a one-click upload button to the AE2 Pattern Terminal and sends the encoded
+pattern straight to a connected pattern provider, so you no longer have to move patterns by hand.
 
-## Features · 特性
-- **One-click pattern upload · 一键上传样板** — Encode a pattern and send it to providers with a single button press,无需手动搬运。
-- **Non-intrusive UI integration · 无侵入界面整合** — Reuses the native AE2 Pattern Terminal layout，只新增一个小按钮。
-- **Network-aware delivery · 感知网络的投递** — Targets providers/storage blocks on the same AE2 network，减少 GUI 切换与 Shift+点击。
-- **Standalone from ExtendedAE-Plus · 源自 ExtendedAE-Plus** — Extracted from the EAEP feature set for players who only need auto-upload.
+This repository is a fork of the upstream project for the **GTNH 2.9.0** (Minecraft 1.7.10) stack:
+Applied Energistics 2 (Unofficial), AE2FC, NEI/HEI and GTNHLib.
 
-## Requirements · 前置
-- Minecraft 1.12.2
-- Applied Energistics 2 / AE2 Extended Life (modid: `appliedenergistics2`)
+> 中文说明见文末。
 
-## Installation · 安装
-1. Download the latest release jar from the Releases tab.
-2. Drop it into your `mods/` folder alongside Applied Energistics 2.
-3. Launch the game (Forge 1.12.2) and ensure both mods are enabled.
+## Features
 
-## Usage · 使用方法
-1. Open an AE2 Pattern Terminal connected to your network.  
-   打开已接入网络的 AE2 样板终端。
-2. Encode your pattern as usual.  
-   按常规流程完成样板编码。
-3. Click the new upload button next to the encode button—the pattern is routed automatically to connected providers.  
-   点击编码按钮旁的上传按钮，样板将自动传送到网络中的供应器或存储方块。
+- **One-click upload** — the Pattern Terminal gets an extra button; the encoded pattern is routed to a
+  provider on the same AE2 network.
+- **Provider picker** — a searchable, paged list of providers on the network, showing free slots per
+  provider. Useful when the network exposes dozens of interfaces / buses.
+- **Recipe name mappings** — map a recipe keyword to a provider name and search it later. Mappings are
+  stored in `config/ae2_auto_pattern_upload/recipe_names.json`, with Add / Reload / Delete buttons and a
+  chat feedback for every operation.
+- **GregTech meta-tile providers** — ME Crafting Input Bus / Buffer expose `ICraftingProvider` on the
+  GregTech meta tile rather than on the grid node's machine object, so the provider resolver unwraps
+  `getMetaTileEntity()` before checking the AE2 API.
+- **AE2FC fluid patterns** — fluid encoded patterns are accepted as uploadable inputs.
+- **F-key search** — while hovering an item in an AE2 GUI, pressing `F` copies its display name into the
+  AE2 search box (NEI/HEI container input handler).
 
-## Compatibility & Notes · 兼容与说明
-- Designed to be safe for existing worlds; no progression changes.  
-  对现有存档安全，不改变 AE2 的核心进程。
-- Fully client–server aware: GUI runs client-side, transfers are processed server-side.  
-  客户端展示按钮，服务器负责实际样板传输。
+## Requirements
 
-## Project Notes · 项目说明
-- Created and maintained by **GaLi**.  
-  由 **GaLi** 开发与维护。
-- This mod is a standalone extraction of the auto-upload workflow originally implemented in my other project **ExtendedAE-Plus (EAEP)**.  
-  本模组源自我个人的项目 **ExtendedAE-Plus (EAEP)** 中的自动上传功能，并以独立形式发布。
+- GregTech: New Horizons **2.9.0** (Minecraft 1.7.10, Forge)
+- Applied Energistics 2 (Unofficial), the AE2 build shipped with GTNH 2.9.0
+- Optional: AE2FC (fluid patterns), NEI/HEI (F-key search and recipe transfer), GTNHLib
+
+## Installation
+
+1. Download the jar from the **Releases** tab.
+2. Drop it into `mods/` of your GTNH 2.9.0 instance.
+3. Launch the game. The upload button appears in the AE2 Pattern Terminal.
+
+## Building
+
+```bash
+./gradlew build
+# -> build/libs/ae2_auto_pattern_upload-1.1.3.jar
+```
+
+- Gradle 8.12 / JDK 21 is required to run the build; the mod itself targets Java 8.
+- The compile-time dependencies used by GTNH 2.9.0 are vendored in `libs/`
+  (`appliedenergistics2`, `ae2fc`, `nei`, `codechickencore`, `gtnhlib`) and are consumed through
+  RetroFuturaGradle's `rfg.deobf(files(...))`, so the build does not depend on a specific GTNH maven
+  snapshot. Replace them with the jars of your own GTNH 2.9.0 instance if you build against a different
+  pack build.
+
+Tagging `v*` runs `.github/workflows/release.yml`, which builds the mod and publishes a GitHub Release
+with the jar attached.
+
+## Notes and limitations
+
+- The source tree was reconstructed by decompiling the GTNH 2.9.0 release jar with CFR, then cleaned up
+  into a normal Gradle project. Decompiler artefacts (generic signatures, synthetic members, leftover
+  CFR header comments) may look unusual; the code is the code that ships in the release jar.
+- `mod_version` intentionally stays at `1.1.3` so the mod is traceable to its upstream version; the
+  GTNH port is versioned by the release tag (`v1.1.3-gtnh2.9.0`).
+- Only tested against GTNH 2.9.0. Other GTNH versions may have different AE2 internals.
+- `root_package` stays `com.example` while the code lives in `com.gali.*`; the generated `Tags` class is
+  therefore emitted under `com.example` and is unused by the mod code.
+
+## Credits and license
+
+- Original mod, design and code: **GaLi** — <https://github.com/GaLicn/AE2-Auto-Pattern-Upload>
+- GTNH 1.7.10 port and 2.9.0 update: **NOOB2RUSH**
+- Licensed under the MIT license, see [LICENSE](LICENSE).
+
+---
+
+## 中文说明
+
+这是 [GaLi 的 AE2 Auto Pattern Upload](https://github.com/GaLicn/AE2-Auto-Pattern-Upload) 1.1.3 的
+**GTNH 2.9.0（Minecraft 1.7.10）非官方移植版**。
+
+在 AE2 样板终端里编码好样板后，直接点上传按钮就能送到网络中的样板供应器，不用手动搬样板。
+
+- **一键上传**：样板终端多一个按钮，样板自动投递到同一 AE2 网络中的供应器。
+- **供应器选择界面**：带搜索、分页、空闲槽位显示，网络里供应器很多时也能快速定位。
+- **配方名映射**：给供应器起一个易记的名字并保存映射，支持添加 / 重载 / 删除，数据存在
+  `config/ae2_auto_pattern_upload/recipe_names.json`。
+- **支持格雷 ME 合成输入总线/缓存**：这类机器的 `ICraftingProvider` 在 meta tile 上，模组会先
+  `getMetaTileEntity()` 再判断。
+- **支持 AE2FC 流体样板**。
+- **F 键搜索**：鼠标悬停物品时按 `F`，把物品名填进 AE2 搜索框。
+
+安装：把 Release 里的 jar 丢进 GTNH 2.9.0 整合包的 `mods/` 目录即可。
+
+构建：`./gradlew build`，需要 JDK 21 + Gradle 8.12；GTNH 2.9.0 的编译依赖已经放在 `libs/` 里，
+换成自己整合包里的对应 jar 也可以。
+
+说明：源码是用 CFR 反编译 GTNH 2.9.0 的发布 jar 后还原成 Gradle 工程的，`mod_version` 保持
+`1.1.3`，移植版本用 tag（`v1.1.3-gtnh2.9.0`）区分。目前只在 GTNH 2.9.0 上测试过。
+
+原模组作者 **GaLi**，移植 **NOOB2RUSH**，MIT 协议。

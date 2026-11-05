@@ -1,15 +1,19 @@
 {
-	"package": "com.example.ae2_auto_pattern_upload.mixin",
-	"required": true,
-	"refmap": "mixins.ae2_auto_pattern_upload.refmap.json",
-	"target": "@env(DEFAULT)",
-	"minVersion": "0.8.5",
-	"compatibilityLevel": "JAVA_8",
-	"mixins": [],
-	"server": [],
-	"client": [
-        "jei.RecipeTransferHandlerMixin",
-	    "jei.RecipeTransferUtilMixin",
-	    "ae2.GuiMEMonitorableMixin"
-	]
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.gali.ae2_auto_pattern_upload.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "refmap": "mixins.ae2_auto_pattern_upload.refmap.json",
+  "mixins": [
+  ],
+  "client": [
+    "nei.MixinGuiRecipe",
+    "nei.MixinRecipeHandlerRef",
+    "nei.MixinDefaultOverlayHandler"
+  ],
+  "server": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }
