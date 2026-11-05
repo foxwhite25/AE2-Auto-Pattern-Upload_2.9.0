@@ -206,6 +206,12 @@ processResources {
 jar {
     manifest {
         def attribute_map = [:]
+        if (propertyBool('use_mixins')) {
+            attribute_map['TweakClass'] = 'org.spongepowered.asm.launch.MixinTweaker'
+            attribute_map['MixinConfigs'] = propertyStringList('mixin_configs').collect { "mixins.${it}.json" }.join(',')
+            attribute_map['FMLCorePluginContainsFMLMod'] = true
+            attribute_map['ForceLoadAsMod'] = true
+        }
         if (propertyBool('is_coremod')) {
             attribute_map['FMLCorePlugin'] = propertyString('coremod_plugin_class_name')
             if (propertyBool('coremod_includes_mod')) {
