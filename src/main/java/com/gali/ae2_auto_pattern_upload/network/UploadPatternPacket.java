@@ -239,10 +239,11 @@ implements IMessage {
         }
 
         private void saveProviderChanges(IInterfaceViewable view) {
-            // Do not call IInterfaceHost.saveChanges() here. GT-Never-Reset's AssemblerMatrix
-            // implements it by delegating back to DualityInterface.saveChanges(), which calls
-            // the host again and overflows the stack. Changing the pattern inventory already
-            // notified the host, so marking the tile dirty is enough to persist the change.
+            // Do not call IInterfaceHost.saveChanges() here. Several addon hosts (the
+            // AssemblerMatrix in GT-Never-Reset and GT Not Leisure, the Programmable Hatches
+            // interface covers) implement it by delegating back to DualityInterface.saveChanges,
+            // which calls the host again and overflows the stack. Changing the pattern inventory
+            // already notified the host, so marking the tile dirty is enough to persist the change.
             if (view.getTileEntity() != null) {
                 view.getTileEntity().markDirty();
             }
