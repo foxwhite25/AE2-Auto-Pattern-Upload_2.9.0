@@ -48,6 +48,8 @@ import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.IChatComponent;
+import net.minecraft.util.StatCollector;
 
 public class RequestProvidersListPacket
 implements IMessage {
@@ -93,7 +95,7 @@ implements IMessage {
                         if (machineNode == null || (machine = machineNode.getMachine()) == null || (provider = CraftingProviderResolver.resolve(machine)) == null) continue;
                         long id = System.identityHashCode(provider);
                         Object displayObject = CraftingProviderResolver.resolveDisplayObject(machine, provider);
-                        String name = this.resolveProviderName(displayObject);
+                        String name = this.resolveProviderName(displayObject, provider);
                         ids.add(id);
                         names.add(name);
                         emptySlots.add(this.estimateEmptySlots(provider));
@@ -149,16 +151,22 @@ implements IMessage {
             return 0;
         }
 
-        private String resolveProviderName(Object machine) {
-            String customName = this.resolveCustomName(machine);
+        private String resolveProviderName(Object machine, ICraftingProvider provider) {
+            Object namedObject = provider instanceof IInterfaceViewable ? provider : machine;
+            String customName = this.resolveCustomName(namedObject);
+            if (customName == null && namedObject != machine) {
+                customName = this.resolveCustomName(machine);
+            }
             if (customName != null) {
                 return customName;
             }
-            String name = "Crafting Provider";
-            String interfaceName = this.invokeStringMethod(machine, "getName");
-            if (interfaceName != null && !interfaceName.trim().isEmpty()) {
-                name = interfaceName;
+            if (namedObject instanceof IInterfaceViewable) {
+                String interfaceName = this.resolveInterfaceName((IInterfaceViewable)namedObject);
+                if (this.isUsefulName(interfaceName)) {
+                    return interfaceName.trim();
+                }
             }
+            String name = "Crafting Provider";
             if (machine instanceof TileEntity) {
                 TileEntity tile = (TileEntity)machine;
                 try {
@@ -196,6 +204,58 @@ implements IMessage {
             return name;
         }
 
+        /**
+         * Mirrors GuiInterfaceTerminal.translateRawName: localize the raw name, with
+         * raw + ".name" as a second lookup, then append the adjacent-machine suffix.
+         */
+        private String resolveInterfaceName(IInterfaceViewable view) {
+            String name = this.localizeRawName(view.getRawName(), view.getDisplayRep());
+            try {
+                IChatComponent suffix = view.getNameSuffix();
+                if (suffix != null) {
+                    name = name + suffix.getUnformattedText();
+                }
+            }
+            catch (Throwable throwable) {
+                // empty catch block
+            }
+            return name;
+        }
+
+        private String localizeRawName(String rawName, ItemStack displayRep) {
+            if (rawName == null || rawName.isEmpty()) {
+                return "";
+            }
+            if (StatCollector.canTranslate(rawName)) {
+                return StatCollector.translateToLocal(rawName);
+            }
+            String nameKey = rawName + ".name";
+            if (StatCollector.canTranslate(nameKey)) {
+                return StatCollector.translateToLocal(nameKey);
+            }
+            if (displayRep != null) {
+                try {
+                    return displayRep.getDisplayName();
+                }
+                catch (Throwable throwable) {
+                    // empty catch block
+                }
+            }
+            return StatCollector.translateToFallback(rawName);
+        }
+
+        private boolean isUsefulName(String name) {
+            if (name == null) {
+                return false;
+            }
+            String trimmed = name.trim();
+            if (trimmed.isEmpty()) {
+                return false;
+            }
+            return !"N/A".equalsIgnoreCase(trimmed) && !"Nothing".equalsIgnoreCase(trimmed)
+                && !"Crafting Provider".equalsIgnoreCase(trimmed);
+        }
+
         private String resolveCustomName(Object machine) {
             if (!(machine instanceof ICustomNameObject)) {
                 return null;
@@ -213,19 +273,6 @@ implements IMessage {
                 return name.isEmpty() ? null : name;
             }
             catch (Throwable throwable) {
-                return null;
-            }
-        }
-
-        private String invokeStringMethod(Object target, String methodName) {
-            if (target == null) {
-                return null;
-            }
-            try {
-                Object value = target.getClass().getMethod(methodName, new Class[0]).invoke(target, new Object[0]);
-                return value instanceof String ? (String)value : null;
-            }
-            catch (Exception ignored) {
                 return null;
             }
         }
