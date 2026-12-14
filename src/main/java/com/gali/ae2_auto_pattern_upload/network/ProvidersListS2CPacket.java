@@ -82,6 +82,17 @@ implements IMessage {
 
                 @Override
                 public void run() {
+                    int validIndex = -1;
+                    int validCount = 0;
+                    for (int i = 0; i < message.emptySlots.size(); ++i) {
+                        if (message.emptySlots.get(i) <= 0) continue;
+                        validIndex = i;
+                        if (++validCount > 1) break;
+                    }
+                    if (validCount == 1) {
+                        ModNetwork.CHANNEL.sendToServer((IMessage)new UploadPatternPacket(message.ids.get(validIndex).longValue()));
+                        return;
+                    }
                     GuiScreen current = Minecraft.getMinecraft().currentScreen;
                     Minecraft.getMinecraft().displayGuiScreen((GuiScreen)new GuiProviderSelect(current, message.ids, message.names, message.emptySlots));
                 }
