@@ -18,8 +18,9 @@ Applied Energistics 2 (Unofficial), AE2FC, NEI/HEI and GTNHLib.
   provider on the same AE2 network.
 - **Provider picker** — a searchable, paged list of providers on the network, showing free slots per
   provider. Useful when the network exposes dozens of interfaces / buses.
-- **Automatic single-target upload** — when only one provider has free pattern slots, the pattern is
-  uploaded there directly and the picker is skipped.
+- **Automatic single-target upload** — when the picker would offer only one provider with free pattern
+  slots (including after the recipe-name search filter), the pattern is uploaded there directly and
+  the picker is skipped.
 - **Recipe name mappings** — map a recipe keyword to a provider name and search it later. Mappings are
   stored in `config/ae2_auto_pattern_upload/recipe_names.json`, with Add / Reload / Delete buttons and a
   chat feedback for every operation.
@@ -87,7 +88,7 @@ with the jar attached.
 
 - **一键上传**：样板终端多一个按钮，样板自动投递到同一 AE2 网络中的供应器。
 - **供应器选择界面**：带搜索、分页、空闲槽位显示，网络里供应器很多时也能快速定位。
-- **单一目标自动上传**：如果只有一个供应器有空余样板槽，直接上传，不再弹出选择界面。
+- **单一目标自动上传**：如果选择界面（包括配方名搜索过滤后）只剩一个有空余样板槽的供应器，直接上传，不再弹出选择界面。
 - **配方名映射**：给供应器起一个易记的名字并保存映射，支持添加 / 重载 / 删除，数据存在
   `config/ae2_auto_pattern_upload/recipe_names.json`。
 - **支持格雷 ME 合成输入总线/缓存**：这类机器的 `ICraftingProvider` 在 meta tile 上，模组会先

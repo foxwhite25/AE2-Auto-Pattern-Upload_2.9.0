@@ -107,6 +107,21 @@ extends GuiScreen {
         }
     }
 
+    /**
+     * Returns the only option the picker would offer, or null when there is a real choice.
+     * Uses the same filtered groups as the visible list so a recipe-name query can narrow
+     * the network down to one target.
+     */
+    public Long getSoleValidTargetId() {
+        Long target = null;
+        for (GroupEntry entry : this.filtered) {
+            if (entry.totalSlots <= 0) continue;
+            if (target != null) return null;
+            target = entry.id;
+        }
+        return target;
+    }
+
     public void initGui() {
         this.buttonList.clear();
         int centerX = this.width / 2;
