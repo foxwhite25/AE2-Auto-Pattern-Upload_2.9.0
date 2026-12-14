@@ -38,7 +38,6 @@ import appeng.api.util.IInterfaceViewable;
 import appeng.container.implementations.ContainerPatternTerm;
 import appeng.container.implementations.ContainerPatternTermEx;
 import appeng.container.slot.SlotRestrictedInput;
-import appeng.helpers.IInterfaceHost;
 import appeng.items.misc.ItemEncodedPattern;
 import appeng.parts.AEBasePart;
 import com.gali.ae2_auto_pattern_upload.network.CraftingProviderResolver;
@@ -194,7 +193,7 @@ implements IMessage {
                 IInterfaceViewable host = (IInterfaceViewable)provider;
                 IInventory patterns = host.getPatterns();
                 if (patterns != null && this.insertIntoPatternInventory(patterns, pattern, host.rows() * host.rowSize())) {
-                    this.saveProviderChanges(provider, host);
+                    this.saveProviderChanges(host);
                     return true;
                 }
                 return false;
@@ -239,11 +238,11 @@ implements IMessage {
             return false;
         }
 
-        private void saveProviderChanges(ICraftingProvider provider, IInterfaceViewable view) {
-            if (provider instanceof IInterfaceHost) {
-                ((IInterfaceHost)provider).saveChanges();
-                return;
-            }
+        private void saveProviderChanges(IInterfaceViewable view) {
+            // Do not call IInterfaceHost.saveChanges() here. GT-Never-Reset's AssemblerMatrix
+            // implements it by delegating back to DualityInterface.saveChanges(), which calls
+            // the host again and overflows the stack. Changing the pattern inventory already
+            // notified the host, so marking the tile dirty is enough to persist the change.
             if (view.getTileEntity() != null) {
                 view.getTileEntity().markDirty();
             }
