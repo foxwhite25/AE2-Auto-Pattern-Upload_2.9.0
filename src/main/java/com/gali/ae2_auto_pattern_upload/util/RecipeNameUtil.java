@@ -250,17 +250,17 @@ public final class RecipeNameUtil {
         if (handler == null) {
             return null;
         }
+        String overlayId = null;
         try {
-            String overlayId = RecipeNameUtil.safeOverlayIdentifier(handler);
+            overlayId = RecipeNameUtil.safeOverlayIdentifier(handler);
             if (overlayId != null) {
                 String mapped = RecipeNameUtil.mapStringToMapping(overlayId);
                 if (mapped != null) {
                     return mapped;
                 }
-                return RecipeNameUtil.toDisplayString(overlayId);
             }
         }
-        catch (Throwable overlayId) {
+        catch (Throwable throwable) {
             // empty catch block
         }
         try {
@@ -270,13 +270,28 @@ public final class RecipeNameUtil {
                 if (mapped != null) {
                     return mapped;
                 }
-                return recipeName.trim();
+                return RecipeNameUtil.localizeRecipeTabName(recipeName);
             }
         }
         catch (Throwable throwable) {
             // empty catch block
         }
+        if (overlayId != null) {
+            return RecipeNameUtil.toDisplayString(overlayId);
+        }
         return RecipeNameUtil.toDisplayString(handler.getClass().getSimpleName());
+    }
+
+    private static String localizeRecipeTabName(String recipeName) {
+        String name = recipeName.trim();
+        if (StatCollector.canTranslate(name)) {
+            return StatCollector.translateToLocal(name);
+        }
+        String nameKey = name + ".name";
+        if (StatCollector.canTranslate(nameKey)) {
+            return StatCollector.translateToLocal(nameKey);
+        }
+        return name;
     }
 
     private static String mapStringToMapping(String raw) {
