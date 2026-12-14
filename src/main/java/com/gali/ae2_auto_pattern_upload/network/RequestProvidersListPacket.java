@@ -33,6 +33,7 @@ import appeng.api.networking.security.IActionHost;
 import appeng.api.util.IInterfaceViewable;
 import appeng.container.implementations.ContainerPatternTerm;
 import appeng.container.implementations.ContainerPatternTermEx;
+import appeng.helpers.ICustomNameObject;
 import appeng.parts.AEBasePart;
 import com.gali.ae2_auto_pattern_upload.network.CraftingProviderResolver;
 import com.gali.ae2_auto_pattern_upload.network.ModNetwork;
@@ -149,6 +150,10 @@ implements IMessage {
         }
 
         private String resolveProviderName(Object machine) {
+            String customName = this.resolveCustomName(machine);
+            if (customName != null) {
+                return customName;
+            }
             String name = "Crafting Provider";
             String interfaceName = this.invokeStringMethod(machine, "getName");
             if (interfaceName != null && !interfaceName.trim().isEmpty()) {
@@ -179,13 +184,37 @@ implements IMessage {
             if (machine instanceof AEBasePart) {
                 AEBasePart part = (AEBasePart)machine;
                 try {
-                    name = part.getCustomName();
+                    String partName = part.getCustomName();
+                    if (partName != null && !partName.trim().isEmpty()) {
+                        name = partName;
+                    }
                 }
                 catch (Throwable throwable) {
                     // empty catch block
                 }
             }
             return name;
+        }
+
+        private String resolveCustomName(Object machine) {
+            if (!(machine instanceof ICustomNameObject)) {
+                return null;
+            }
+            try {
+                ICustomNameObject named = (ICustomNameObject)machine;
+                if (!named.hasCustomName()) {
+                    return null;
+                }
+                String name = named.getCustomName();
+                if (name == null) {
+                    return null;
+                }
+                name = name.trim();
+                return name.isEmpty() ? null : name;
+            }
+            catch (Throwable throwable) {
+                return null;
+            }
         }
 
         private String invokeStringMethod(Object target, String methodName) {
