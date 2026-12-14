@@ -110,12 +110,13 @@ implements IMessage {
                     player.addChatMessage((IChatComponent)new ChatComponentText("[AE2 APU] \u65e0\u6cd5\u53d6\u5f97\u7ec8\u7aef\u6240\u5728\u7684 ME \u7f51\u7edc\u3002"));
                     return null;
                 }
-                ICraftingProvider target = this.findProvider(grid, message.providerId);
+                ProviderTarget target = this.findProvider(grid, message.providerId);
                 if (target == null) {
                     player.addChatMessage((IChatComponent)new ChatComponentText("[AE2 APU] \u627e\u4e0d\u5230\u6240\u9009\u4f9b\u5e94\u5668\uff1b\u8bf7\u91cd\u65b0\u6253\u5f00\u5217\u8868\u518d\u9009\u4e00\u6b21\u3002"));
                     return null;
                 }
-                boolean placedInProvider = this.insertPatternIntoProvider(target, encodedPattern.copy());
+                String providerName = ProviderNameResolver.resolve(target.displayObject, target.provider);
+                boolean placedInProvider = this.insertPatternIntoProvider(target.provider, encodedPattern.copy());
                 if (placedInProvider) {
                     outputSlot.putStack(null);
                     outputSlot.onSlotChanged();
@@ -124,9 +125,9 @@ implements IMessage {
                         AEBasePart part = (AEBasePart)terminal;
                         part.saveChanges();
                     }
-                    player.addChatMessage((IChatComponent)new ChatComponentText("[AE2 APU] \u6837\u677f\u5df2\u4e0a\u4f20\u5230\u6240\u9009\u4f9b\u5e94\u5668\u3002"));
+                    player.addChatMessage((IChatComponent)new ChatComponentText("[AE2 APU] \u6837\u677f\u5df2\u4e0a\u4f20\u5230\u4f9b\u5e94\u5668\uff1a" + providerName + "\u3002"));
                 } else {
-                    player.addChatMessage((IChatComponent)new ChatComponentText("[AE2 APU] \u4f9b\u5e94\u5668\u6ca1\u6709\u53ef\u7528\u6837\u677f\u69fd\uff0c\u6216\u65e0\u6cd5\u63a5\u53d7\u8be5\u6837\u677f\u3002"));
+                    player.addChatMessage((IChatComponent)new ChatComponentText("[AE2 APU] \u4f9b\u5e94\u5668 " + providerName + " \u6ca1\u6709\u53ef\u7528\u6837\u677f\u69fd\uff0c\u6216\u65e0\u6cd5\u63a5\u53d7\u8be5\u6837\u677f\u3002"));
                 }
             }
             catch (Throwable t) {
@@ -174,7 +175,7 @@ implements IMessage {
             return null;
         }
 
-        private ICraftingProvider findProvider(IGrid grid, long providerId) {
+        private ProviderTarget findProvider(IGrid grid, long providerId) {
             for (Class hostClass : grid.getMachinesClasses()) {
                 IMachineSet machines = grid.getMachines(hostClass);
                 if (machines == null) continue;
@@ -182,10 +183,20 @@ implements IMessage {
                     ICraftingProvider provider;
                     IGridHost machine;
                     if (machineNode == null || (machine = machineNode.getMachine()) == null || (provider = CraftingProviderResolver.resolve(machine)) == null || (long)System.identityHashCode(provider) != providerId) continue;
-                    return provider;
+                    return new ProviderTarget(provider, CraftingProviderResolver.resolveDisplayObject(machine, provider));
                 }
             }
             return null;
+        }
+
+        private static final class ProviderTarget {
+            final ICraftingProvider provider;
+            final Object displayObject;
+
+            ProviderTarget(ICraftingProvider provider, Object displayObject) {
+                this.provider = provider;
+                this.displayObject = displayObject;
+            }
         }
 
         private boolean insertPatternIntoProvider(ICraftingProvider provider, ItemStack pattern) {
