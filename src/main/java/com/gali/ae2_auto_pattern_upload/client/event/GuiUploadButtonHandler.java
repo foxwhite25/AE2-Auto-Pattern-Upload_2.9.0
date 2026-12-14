@@ -54,9 +54,10 @@ public class GuiUploadButtonHandler {
         }
         GuiContainer container = (GuiContainer)gui;
         try {
-            guiLeft = GuiUploadButtonHandler.getGuiField(container, "guiLeft", "guiLeft");
-            guiTop = GuiUploadButtonHandler.getGuiField(container, "guiTop", "guiTop");
-            ySize = GuiUploadButtonHandler.getGuiField(container, "ySize", "ySize");
+            // Production uses SRG field names; the MCP aliases only exist in a dev workspace.
+            guiLeft = GuiUploadButtonHandler.getGuiField(container, "guiLeft", "field_147003_i");
+            guiTop = GuiUploadButtonHandler.getGuiField(container, "guiTop", "field_147009_r");
+            ySize = GuiUploadButtonHandler.getGuiField(container, "ySize", "field_147000_g");
         }
         catch (ReflectiveOperationException e) {
             MyMod.LOG.error("Could not read pattern terminal GUI bounds; skipping upload button", (Throwable)e);
